@@ -1,4 +1,4 @@
-/* ASKIIES game fixes (game-fixes.js v1.12.0)
+/* ASKIIES game fixes (game-fixes.js v1.13.0)
  *
  * Small corrections to bugs in the upstream game (ASKIIES.html is never edited by hand).
  * Loaded after the game, before </body>. Each fix names the bug-board report it closes.
@@ -34,6 +34,9 @@
  * 9. HUD · a radio message without a speaker no longer crashes the HUD (bug #27)
  *
  * 10. HUD · no STALL / departure / AOA warnings in near space where there is no air (bug #20)
+ *
+ * 11. FRAME RATE · v17.4's new vapour effects are off unless a player turns them on
+ *    (INFO & OPTIONS > VAPOUR EFFECTS). They made the game about 3x slower per frame.
  */
 (function () {
   'use strict';
@@ -432,6 +435,37 @@
   };
   for (const n of ['flightHUD', 'warnTick']) if (typeof g[n] === 'function') g[n] = quietAero(g[n]);
 
+  // ---- 11. v17.4's new vapour effects are off unless the player turns them on (game slow again since v17.4)
+  // v17.4 added a new vapour system (contrails, wingtip ropes, LEX vortices, vapour cone, sonic boom and engine
+  // exhaust as dithered pixel art). Every frame it paints a few hundred soft puffs and lines into a hidden image
+  // on the CPU, reads it back, dithers it pixel by pixel and copies it to the screen, for the player's jet and
+  // every jet nearby. Measured in free flight: v17.22 ~3 ms a frame, v17.4 ~9 ms, v17.4 with only this system
+  // off ~3 ms again; everything else new in v17.4 costs next to nothing. Phones and laptops felt it most.
+  // Fix: by default the game uses its classic vapour (the v17.22 effects, VX2ON = 0) and the new system has no
+  // jets to draw. INFO & OPTIONS > VAPOUR EFFECTS switches the new look on (kept in the save as OPT.vx4).
+  if (typeof g.vxCrafts === 'function' && 'VX2ON' in g) {
+    const _vxCrafts = g.vxCrafts;
+    const vxNew = () => { try { return !!OPT.vx4; } catch (e) { return false; } };                  // eslint-disable-line no-undef
+    const sync = () => { g.VX2ON = vxNew() ? 1 : 0; };
+    g.vxCrafts = function () { sync(); return vxNew() ? _vxCrafts.apply(this, arguments) : []; };
+    sync();
+    try {
+      // hangar-menu.js splits OPTIONS into groups: if it already has, go straight into GRAPHICS; otherwise it
+      // files this row there itself (it looks for _vx4)
+      const rows = G_(() => (PAGES.og_gfx || PAGES.opt).rows);                                          // eslint-disable-line no-undef
+      if (rows && !rows.some(r => r && r._vx4)) {
+        let at = rows.findIndex(r => r && r._pfo);
+        if (at < 0) at = rows.findIndex(r => r && r.k === 'perf');
+        rows.splice(at >= 0 ? at + 1 : rows.length, 0, {
+          _vx4: 1,
+          get l() { return 'VAPOUR EFFECTS: ' + (vxNew() ? 'NEW (v17.4, SLOWER)' : 'CLASSIC'); },
+          a: () => { OPT.vx4 = vxNew() ? 0 : 1; sync(); try { save(); snd('ui'); } catch (e) {} },     // eslint-disable-line no-undef
+          d: 'CLASSIC: the lighter vapour trails, sonic boom and afterburner effects. NEW: the v17.4 pixel-art contrails, vortices, vapour cone and boom; they look great but cost a lot of frame rate, especially on phones and laptops.',
+        });
+      }
+    } catch (e) {}
+  }
+
   // ---- 8. the cloud save never silently overwrites better progress (bug #24)
   // The game uploads the local save every 20 s and when you leave, and at sign-in it only downloads the
   // cloud save if the cloud is newer than this browser's "last synced" time. Whatever this browser has
@@ -563,5 +597,5 @@
     bc.postMessage({ t: 'hello', id: TAB.id, born: TAB.born });
   } catch (e) {}
 
-  g.ASKIIES_FIXES = { version: '1.12.0', tab: () => TAB, cloudHold: () => cHold, fxPlay, jb: () => Object.fromEntries(Object.entries(JB).map(([k, b]) => [k, { h: b.h, n: b.n, got: b.ch.filter(Boolean).length, built: !!b.mesh, worn: !!b.E }])), fixes: ['#6 battle jets are air targets (lock + damage)', '#11 one score and one ending per battle', '#14 no squadron cutscenes in online battles', '#13 designs keep their paint, camo and decals', '#12 everyone sees nukes and plasma blasts', '#9 other pilots wear their real Workshop jet', '#19 phones can load and download saves', '#24 cloud save never silently overwrites better progress', '#22 a battle only ends on its own result', '#27 radio lines without a speaker no longer crash the HUD', '#21 no squadron intro in any battle', '#23 Workshop jets built from their real design slot', '#20 no stall warnings in near space'], caCtx: () => caCtx, endW: () => endW, look: () => G_(() => CD().look) };   // eslint-disable-line no-undef
+  g.ASKIIES_FIXES = { version: '1.13.0', tab: () => TAB, cloudHold: () => cHold, fxPlay, jb: () => Object.fromEntries(Object.entries(JB).map(([k, b]) => [k, { h: b.h, n: b.n, got: b.ch.filter(Boolean).length, built: !!b.mesh, worn: !!b.E }])), fixes: ['#6 battle jets are air targets (lock + damage)', '#11 one score and one ending per battle', '#14 no squadron cutscenes in online battles', '#13 designs keep their paint, camo and decals', '#12 everyone sees nukes and plasma blasts', '#9 other pilots wear their real Workshop jet', '#19 phones can load and download saves', '#24 cloud save never silently overwrites better progress', '#22 a battle only ends on its own result', '#27 radio lines without a speaker no longer crash the HUD', '#21 no squadron intro in any battle', '#23 Workshop jets built from their real design slot', '#20 no stall warnings in near space', 'v17.4 new vapour effects off by default (frame rate); INFO & OPTIONS > VAPOUR EFFECTS'], caCtx: () => caCtx, endW: () => endW, look: () => G_(() => CD().look) };   // eslint-disable-line no-undef
 })();

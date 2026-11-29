@@ -1,4 +1,4 @@
-/* ASKIIES hangar menu reorganisation (hangar-menu.js v1.1.0)
+/* ASKIIES hangar menu reorganisation (hangar-menu.js v1.1.1)
  *
  * Loaded after the game (end of <body>). Pure data changes on the game's own menu system
  * (PAGES / HUB / MENUOWN), so every page keeps the game's look, keys and BACK behaviour:
@@ -60,7 +60,7 @@
     if (Array.isArray(O)) {
       const GROUPS = [
         ['og_gfx', 'GRAPHICS', 'Aircraft models, terrain engine and quality, pixels, effects, fullscreen and performance.',
-          r => ['pmode', 'tmode', 'tqual', 'tres', 'ores', 'terr2', 'envd', 'pfx', 'dof', 'plx', 'lzs', 'perf'].includes(r.k) || /FULLSCREEN|PERFORMANCE OVERLAY/.test(r.l)],
+          r => ['pmode', 'tmode', 'tqual', 'tres', 'ores', 'terr2', 'envd', 'pfx', 'dof', 'plx', 'lzs', 'perf'].includes(r.k) || r._vx4 || /FULLSCREEN|PERFORMANCE OVERLAY/.test(r.l)],
         ['og_ctl', 'CONTROLS & CAMERA', 'Keybinds, mouse control, pitch keys, on-screen buttons, camera distance & horizon, aim assists.',
           r => ['mctrl', 'msens', 'pinv', 'obtn', 'cam', 'camd', 'camh', 'aim', 'gas'].includes(r.k) || r.go === 'keys'],
         ['og_play', 'GAMEPLAY', 'Difficulty, loadout, missile rails, fuel, mission start, hit camera and warnings.',
@@ -223,5 +223,5 @@
   } catch (e) {}
 
   if (document.readyState === 'complete') setup(); else addEventListener('load', setup);
-  window.ASKIIES_MENU = { version: '1.1.0' };
+  window.ASKIIES_MENU = { version: '1.1.1' };
 })();
